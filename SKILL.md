@@ -474,17 +474,22 @@ Model (Python tutorial; Rust `Vec::truncate`):
 >
 > No truncation occurs when `len` is greater than the vector's current length:
 
-Before: two bullets on where `;` may be left out, then this, with no sentence between.
-```moon
-fn sign(n: int) -> int {
-    let doubled = n
-        * 2;
-    if doubled == 0 { return 0; }
-    if doubled > 0 { 1 } else { -1 }
-}
-```
+Before (the code follows the list, with no sentence between them):
+> A statement ends with `;`, and a line break is only whitespace. Two things need no `;`:
+>
+> - A statement that is an `if`, a `match`, a loop or a block ends at its `}`.
+> - The last expression of a block is the block's value.
+>
+> ```moon
+> fn sign(n: int) -> int {
+>     let doubled = n
+>         * 2;
+>     if doubled == 0 { return 0; }
+>     if doubled > 0 { 1 } else { -1 }
+> }
+> ```
 
-After: the same code, introduced.
+After: the same list and code, with this sentence between them.
 > In `sign` below, the `let` statement runs over two lines, the first `if` needs no `;` because it ends at its `}`, and the last `if` has no `;` because it is the function's value:
 
 ### 15. Only the successful path

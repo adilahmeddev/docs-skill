@@ -32,9 +32,9 @@ Pages quoted in the skill: the Python documentation front page; the tutorial's i
 | Set | Source | Measured | Size |
 | --- | --- | --- | --- |
 | Feature inventory | Fresh editor documentation, `sinelaw/fresh` at commit `ed879a8` (version 0.5.13), also published at getfresh.dev/docs | `docs/features/`, `docs/configuration/`, `docs/getting-started/`, `docs/plugins/`, `docs/index.md`, `docs/troubleshooting.md` | 57 files, 82,414 words |
-| Compressed specification | Moon language documentation, at commit `23515f5e9` | `docs/` and `language-reference/` | 34 files, 32,298 words |
+| Compressed specification | Moon language documentation | `docs/` and `language-reference/` | 34 files, 32,298 words |
 
-Each "Before" passage in the skill is quoted from one of these two sets. Passages that mention Fresh, plugins, buffers or the command palette come from the first. Passages that mention `moon`, `.mn` files or `moon.toml` come from the second.
+Each "Before" passage in the skill is quoted from one of these two sets. Passages that mention Fresh, plugins, buffers or the command palette come from the first. Passages that mention `moon`, `.mn` files or `moon.toml` come from the second. The skill quotes in full every passage it takes from the Moon documentation, so you do not need that documentation to read a "Before".
 
 The two sets fail in opposite directions, which is why the skill describes two failures. Both projects document a great deal of real behaviour, and most of what they say is accurate. The faults are in what the reader can do with it.
 
