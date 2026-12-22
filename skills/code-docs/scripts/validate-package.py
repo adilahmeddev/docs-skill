@@ -4,17 +4,26 @@
 Usage:
     python scripts/validate-package.py
 
+The script checks the skill folder that contains it. It reads README.md from
+that folder, or from the repository root, two folders up, when the skill
+folder has none. When it reads the repository's README.md, it also checks the
+version in .devin-plugin/plugin.json.
+
 Exits with status 0 and one line when the package is consistent. Otherwise it
 prints every problem it found and exits with status 1.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+REPOSITORY = ROOT.parent.parent
+IN_REPOSITORY = not (ROOT / "README.md").exists()
+MANIFEST = REPOSITORY / ".devin-plugin" / "plugin.json"
 DOCUMENTS = ["SKILL.md", "README.md"] + sorted(
     str(path.relative_to(ROOT)).replace("\\", "/") for path in (ROOT / "references").glob("*.md")
 )
@@ -26,9 +35,16 @@ FAULT = re.compile(r"^### (\d+)\. (.+)$")
 problems = []
 
 
+def location(name):
+    """The file a document name stands for."""
+    if name == "README.md" and IN_REPOSITORY:
+        return REPOSITORY / name
+    return ROOT / name
+
+
 def read(name):
     try:
-        return (ROOT / name).read_text(encoding="utf-8")
+        return location(name).read_text(encoding="utf-8")
     except OSError as error:
         raise SystemExit(f"Cannot read {name}: {error}")
 
@@ -74,6 +90,21 @@ def check_metadata(skill, readme):
         problems.append(
             f"SKILL.md is version {version.group(1)} and the first README entry is {listed.group(1)}"
         )
+    if version and IN_REPOSITORY:
+        check_manifest(version.group(1))
+
+
+def check_manifest(version):
+    name = ".devin-plugin/plugin.json"
+    try:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        problems.append(f"Cannot read {name}: {error}")
+        return
+    if not isinstance(manifest, dict) or not manifest.get("name"):
+        problems.append(f"{name} has no name")
+    elif manifest.get("version") != version:
+        problems.append(f"SKILL.md is version {version} and {name} is {manifest.get('version')}")
 
 
 def check_faults(skill, readme):
@@ -109,9 +140,9 @@ def check_faults(skill, readme):
 
 
 def check_links(texts):
-    known = {name: anchors(text) for name, text in texts.items()}
+    known = {location(name).resolve(): anchors(text) for name, text in texts.items()}
     for name, text in texts.items():
-        folder = (ROOT / name).parent
+        folder = location(name).parent
         for number, line in outside_code(text):
             if line.lstrip().startswith(">"):
                 continue  # quoted passages keep the links of their source
@@ -119,14 +150,13 @@ def check_links(texts):
                 if re.match(r"[a-z]+:", target):
                     continue
                 path, _, anchor = target.partition("#")
-                resolved = (folder / path).resolve() if path else (ROOT / name).resolve()
+                resolved = (folder / path).resolve() if path else location(name).resolve()
                 if not resolved.exists():
                     problems.append(f"{name}:{number}: link to a missing file: {target}")
                     continue
                 if not anchor:
                     continue
-                key = str(resolved.relative_to(ROOT)).replace("\\", "/")
-                if key in known and anchor not in known[key]:
+                if resolved in known and anchor not in known[resolved]:
                     problems.append(f"{name}:{number}: no heading for the anchor in: {target}")
 
 

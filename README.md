@@ -21,21 +21,50 @@ The summary now says what comes back and what the boundary case returns, which t
 
 ## Installation
 
-The skill is a folder of Markdown files and optional Python scripts. It has no build step.
+The skill is the folder `skills/code-docs` in this repository. It holds Markdown files and optional Python scripts, and it has no build step. How you install it depends on your agent.
 
-Copy the folder into your agent's skills directory, and name it `code-docs`. For Claude Code, that directory is `~/.claude/skills/` for every project, or `.claude/skills/` inside one project:
+### Installing in Claude Code or Codex
+
+Clone this repository, and copy `skills/code-docs` into your agent's skills directory. For Claude Code, that directory is `~/.claude/skills/` for every project, or `.claude/skills/` inside one project:
 
 ```console
-$ cp -r . ~/.claude/skills/code-docs
+$ mkdir -p ~/.claude/skills
+$ cp -r skills/code-docs ~/.claude/skills/
 ```
 
 For Codex, the directory is `~/.codex/skills/`:
 
 ```console
-$ cp -r . ~/.codex/skills/code-docs
+$ mkdir -p ~/.codex/skills
+$ cp -r skills/code-docs ~/.codex/skills/
 ```
 
 A session that starts after the copy lists the skill. In Claude Code, the skill answers to `/code-docs`, and the agent also loads it when a request matches its description. To have the agent load it before every Markdown edit, see [Loading the skill before every Markdown edit](#loading-the-skill-before-every-markdown-edit).
+
+### Installing in Devin
+
+This repository is a Devin *plugin*: a bundle of skills that Devin installs from a Git repository. The plugin's manifest is `.devin-plugin/plugin.json`, and the plugin holds this one skill.
+
+With the Devin CLI, install the plugin by naming the repository:
+
+```console
+$ devin plugins install adilahmeddev/docs-skill
+```
+
+The command asks you to trust the plugin before it installs it. It adds the plugin to your personal plugins. To install it on one machine only, pass `--local`.
+
+In the Devin web app, open **Customize**, choose **Plugins**, then **Add plugin** and **From repository**, and enter `adilahmeddev/docs-skill`.
+
+To check the installation, list your plugins:
+
+```console
+$ devin plugins list
+Installed plugins
+
+  • code-docs v1.0.0
+```
+
+In Devin, the skill answers to `/code-docs:code-docs`. The plugin registers no hooks. The hook described below works in Claude Code and Codex only.
 
 ## Usage
 
@@ -66,7 +95,7 @@ For new docs and rewrites, the agent reads the code and runs the examples. It ma
 
 ## Loading the skill before every Markdown edit
 
-An agent decides for itself when a request calls for the skill. To make it load the skill whenever it edits Markdown, register `scripts/markdown-hook.py` as a hook. A *hook* is a command that Claude Code or Codex runs at a set point, such as before a tool call.
+An agent decides for itself when a request calls for the skill. To make it load the skill whenever it edits Markdown, register the installed skill's `scripts/markdown-hook.py` as a hook. A *hook* is a command that Claude Code or Codex runs at a set point, such as before a tool call.
 
 The hook refuses the agent's first edit of a Markdown file in each session. The refusal tells the agent to load the skill and to make the edit again:
 
@@ -272,6 +301,8 @@ Each fault in `SKILL.md` has a list of what to watch for, the cost to the reader
 
 ## What is in the folder
 
+Every file of the skill is in `skills/code-docs`. The paths in this table are relative to that folder.
+
 | File | Contents |
 | --- | --- |
 | `SKILL.md` | The diagnosis, the working method, how to state behaviour, the 31 faults, and what not to over-correct. The agent reads this first. |
@@ -287,21 +318,23 @@ Each fault in `SKILL.md` has a list of what to watch for, the cost to the reader
 
 The agent loads a reference file only when the task needs it.
 
+The repository root holds two more files: this `README.md`, and `.devin-plugin/plugin.json`, the manifest that makes the repository a Devin plugin.
+
 ## Measuring a docs tree
 
-`scripts/prose-metrics.py` needs Python 3 and no other packages. It was tested with Python 3.13. Give it one or more files or directories. This run measures the skill's own reference files:
+`scripts/prose-metrics.py` needs Python 3 and no other packages. It was tested with Python 3.13. Give it one or more files or directories. This run, from the repository root, measures the skill's own reference files:
 
 ```console
-$ python scripts/prose-metrics.py --files 3 references
-references: 5 files, 14578 words of prose, 960 sentences
+$ python skills/code-docs/scripts/prose-metrics.py --files 3 skills/code-docs/references
+skills/code-docs/references: 5 files, 14599 words of prose, 961 sentences
 
 measure                                per 1,000  model docs    flag
-you, your                                   5.35  2.80-11.58
+you, your                                   5.41  2.80-11.58
 we, our, let's                              1.51  0.52-2.49
 bold spans                                  0.82  0.57-1.92
-semicolons                                  1.17  0.32-4.36
-parentheses                                13.86  13.08-39.20
-for example, e.g., for instance             1.17  1.57-2.89     below
+semicolons                                  1.16  0.32-4.36
+parentheses                                13.84  13.08-39.20
+for example, e.g., for instance             1.16  1.57-2.89     below
 ...
 ```
 
@@ -319,9 +352,9 @@ The models are the Python 3.15 documentation, the Rust 1.100 standard library do
 
 - Number the faults from 1 without gaps. When you add, remove or renumber one, update the tables above and every reference to a fault number.
 - Quote models and counterexamples exactly, and name the source. Do not write an "after" that states a fact the "before" did not contain, unless you checked the fact and the "After" label says how. Use a bracketed note for a fact to be checked.
-- Keep the same version in `SKILL.md` under `metadata.version` and in the first entry of the version history below.
-- Hold the skill to its own rules. Run `python scripts/prose-metrics.py SKILL.md references` after a change. Semicolons are flagged in `SKILL.md` because each "Watch for" line is a list separated by semicolons, and because the counterexamples are quoted.
-- Run `python scripts/validate-package.py` before publishing.
+- Keep the same version in three places: `SKILL.md` under `metadata.version`, `.devin-plugin/plugin.json` under `version`, and the first entry of the version history below.
+- Hold the skill to its own rules. From `skills/code-docs`, run `python scripts/prose-metrics.py SKILL.md references` after a change. Semicolons are flagged in `SKILL.md` because each "Watch for" line is a list separated by semicolons, and because the counterexamples are quoted.
+- Run `python skills/code-docs/scripts/validate-package.py` before publishing.
 - If you measure a newer version of the model docs, update the ranges in `scripts/prose-metrics.py`, the table in `references/evidence.md`, and the figures quoted in `SKILL.md` and `references/wording.md` together.
 
 ## Version history

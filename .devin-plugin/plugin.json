@@ -1,0 +1,7 @@
+{
+  "name": "code-docs",
+  "version": "1.0.0",
+  "description": "A skill for writing, reviewing and rewriting documentation for code, to the standard of the Python and Rust standard library docs and the Cargo book.",
+  "repository": "https://github.com/adilahmeddev/docs-skill",
+  "keywords": ["documentation", "docs", "readme", "api-reference", "technical-writing"]
+}
